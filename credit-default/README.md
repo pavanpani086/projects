@@ -1,5 +1,9 @@
 # Credit Lab
 
+## Live Application
+
+[🚀 Launch Credit Risk Assessment Dashboard](https://credit-risk-assessment-pavan.streamlit.app/)
+
 A Streamlit demo of three independent machine learning tasks. Try the **Personal loan** example, then switch to **Larger medical loan** to see the default flag change. Open **Results** to compare earlier models with the selected models.
 
 ![Default risk screen with a fictional example](preview.png)
