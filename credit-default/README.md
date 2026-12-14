@@ -1,137 +1,56 @@
-# Credit Default Prediction and Credit Modelling
+# Credit Lab
 
-Predict loan default from borrower and loan characteristics, compare classifiers with training-only preprocessing, and evaluate their performance on an untouched test set.
+A Streamlit demo of three independent machine learning tasks. Try the **Personal loan** example, then switch to **Larger medical loan** to see the default flag change. Open **Results** to compare earlier models with the selected models.
 
-The main project is **loan-default prediction**. Two separate demonstrations cover numerical credit-score regression and loan approval. The executed notebook includes saved tables, plots and example predictions.
+![Default risk screen with a fictional example](preview.png)
 
-[Open the notebook](./credit_default_prediction.ipynb) | [Run in Google Colab](https://colab.research.google.com/github/pavanpani086/projects/blob/main/credit-default/credit_default_prediction.ipynb) | [Detailed methods](./docs/DATA_AND_METHODS.md)
+## What the models predict
 
-## Main result
+| Task | Earlier model | Selected model | Test results |
+| --- | --- | --- | --- |
+| Loan default | Random Forest, 7 inputs | Weighted CatBoost, 10 inputs | Average precision rose from 0.7053 to 0.9061 on 6,484 loans |
+| Credit score | Decision tree, 4 inputs | Ridge regression, 10 inputs | Mean absolute error fell from 41.96 to 20.80 points on 200 records |
+| Loan approval label | MLP with SMOTE | Random Forest | Both classified 12 of 13 test cases correctly |
 
-Random Forest was selected using the highest **mean training-CV ROC-AUC (0.8511)**. On the **6,484-record held-out test set**, it achieved:
+Each task has a separate dataset and a separate preprocessing pipeline. Changing one screen cannot affect another model's predictions. The app loads fitted pipelines on demand. It needs no training files or API keys.
 
-| Metric | Recorded result |
-|---|---:|
-| ROC-AUC | **0.8585** |
-| Accuracy | **85.72%** |
-| Default-class precision | **76.39%** |
-| Default-class recall | **50.21%** |
-| Default-class F1 | **0.6060** |
-| Average precision | 0.7234 |
-| Brier score | 0.1060 |
+- **Default risk** uses a loan grade and interest rate. At the development cutoff of 0.405, the model caught 1,174 of 1,418 defaults with 76.83% precision. Its score is uncalibrated.
+- **Credit score** uses 10 inputs selected from 84. In five-fold validation, Ridge had a mean absolute error of 19.92 points and XGBoost had 20.34. XGBoost had a slightly lower test error of 20.73. The feature study reused the original test set. If the dataset ratios are unavailable, **Quick** uses four inputs and has a test error of 26.66 points.
+- **Loan approval** simulates the recorded labels of a small dataset with 61 applications. The forest led in repeated validation. The sample includes demographic fields and cannot establish fair treatment or performance in real lending.
 
-Precision, recall and F1 refer to **default = 1**, at a classification threshold of **0.5**. Accuracy is reported alongside default recall and ranking metrics because the classes are imbalanced.
+Use fictional examples only. The estimates have no official credit bureau standing. The app makes no lending decisions and does not store entries in a database.
 
-## Workflow
+## Run locally
 
-1. Restore the three bundled CSV datasets and verify their checksums.
-2. Inspect missing values and data quality, then remove exact duplicate default-risk rows.
-3. Make one stratified 80:20 default-risk split: **25,932 training** and **6,484 test** records.
-4. Analyze training-set loan-to-income patterns and default rates by loan intent.
-5. Fit median/mode imputation, numeric scaling and one-hot encoding inside each model pipeline and each CV fold.
-6. Compare Logistic Regression, Random Forest and KNN on the same **five stratified training folds**; select by mean CV ROC-AUC.
-7. Evaluate the selected and comparison models on the common test set; inspect ROC curves, confusion matrices and Random Forest feature importance.
-8. Predict for individual applicants through the same fitted preprocessing pipelines and save the models, metrics and prediction CSVs.
-9. Run the separate credit-score and loan-approval demonstrations, with an optional three-tab Gradio interface.
+From this folder, use Python 3.12 in an activated virtual environment.
 
-## Held-out classifier comparison
-
-| Model | Accuracy | Default precision | Default recall | Default F1 | ROC-AUC |
-|---|---:|---:|---:|---:|---:|
-| Logistic Regression | 82.37% | 70.37% | 33.50% | 0.4539 | 0.8070 |
-| **Random Forest** | **85.72%** | **76.39%** | **50.21%** | **0.6060** | **0.8585** |
-| KNN | 82.13% | 65.22% | 39.14% | 0.4892 | 0.7646 |
-| Majority baseline | 78.13% | 0.00% | 0.00% | 0.0000 | 0.5000 |
-
-These values come from the saved notebook outputs. The static CSV/JSON summaries retain the displayed rounding; running the notebook regenerates full-precision exports.
-
-![Held-out ROC curves](results/default_roc_curves.png)
-
-![Default-risk confusion matrices](results/default_confusion_matrices.png)
-
-## Related demonstrations
-
-| Task | Method | Recorded held-out result |
-|---|---|---|
-| Predict the dataset's numerical credit score | Decision Tree Regressor | MAE 35.3250; RMSE 48.5581; R² 0.4060 |
-| Predict Approved/Denied | MLP with hidden layers (50, 25), training-only SMOTE | Accuracy 84.62% on 13 test rows |
-
-These tasks use different datasets and targets. The approval dataset has **61 rows**, so its score is a small-sample demonstration. The numerical score is the dataset's supplied target, rather than a verified bureau score. Neither result should be presented as the default classifier's performance.
-
-## Run the project
-
-### Google Colab
-
-1. Open `credit_default_prediction.ipynb` in Colab using the link above, or upload the notebook to Colab.
-2. Select **Runtime > Run all**.
-3. The data cell restores all three CSV files; no separate data upload or Kaggle login is needed.
-4. Results and model files are written to `course_credit_outputs/` in the runtime. Download that folder if you want to retain a new run's artifacts.
-
-### Local Jupyter
-
-Use **Python 3.12**, matching the notebook's recorded Python version. Open a terminal in this project folder:
-
-```bash
-python -m venv .venv
+```sh
+python -m pip install -r requirements.txt
+python -m unittest discover -s tests -v
+python -m streamlit run streamlit_app.py
 ```
 
-Activate the environment on Windows:
+## Publish on Streamlit Community Cloud
 
-```powershell
-.venv\Scripts\Activate.ps1
-```
+1. Extract the archive. In the repository's `credit-default` folder, use **Add file → Upload files**. Drag in the contents of the extracted `credit-default` folder, including `src`, `models` and `tests`. Review any existing files before committing. The app entry point should be exactly `credit-default/streamlit_app.py`.
+2. Open [Streamlit Community Cloud](https://share.streamlit.io/), sign in and select **Create app**. Choose the option for an existing GitHub app.
+3. Set the fields below. Select Python 3.12 under **Advanced settings**. Keep the dependencies beside the entry point.
+4. Choose **Deploy**. After it starts, try the four views and copy the live app link into the project description.
 
-Or on macOS/Linux:
+| Setting | Value for this project |
+| --- | --- |
+| Repository | `pavanpani086/projects` |
+| Branch | `main` |
+| Main file path | `credit-default/streamlit_app.py` |
+| Python | `3.12` |
 
-```bash
-source .venv/bin/activate
-```
+If the app files are at the root of a different repository, use that repository and set the main file path to `streamlit_app.py`.
 
-Install dependencies and start Jupyter:
+## Implementation
 
-```bash
-python -m pip install -r requirements.txt jupyterlab
-python -m jupyterlab credit_default_prediction.ipynb
-```
+- `streamlit_app.py` and `theme.css` define the interface. `examples.py` provides fictional profiles.
+- `inference.py` checks each packaged model's SHA-256 digest, validates inputs and applies the original classification cutoff or regression pipeline.
+- `src/credit_models.py` supplies the transformations required by the four fitted pipelines in `models/`. Load only trusted model files.
+- `results.py` holds aggregate metrics. `tests/test_demo.py` checks 12 examples, navigation, input validation, edits and resets.
 
-Select the notebook's Python kernel and run all cells in order. The notebook's setup cell also installs imbalanced-learn if a working installation is missing.
-
-### Optional Gradio interface
-
-The default run leaves the interface switched off. For the three prediction tabs:
-
-1. Run the training/evaluation cells first.
-2. Install the optional dependencies with `python -m pip install -r requirements-demo.txt`, or let the notebook's interface builder install them.
-3. Set `LAUNCH_GRADIO = True` in the final code cell and run it.
-4. Use `SHARE_DEMO = False` locally. Colab may require `SHARE_DEMO = True`, which creates a temporary public demo URL.
-
-The tabs cover default risk, the supplied numerical credit score, and the small-sample approval demonstration. Launching the interface does not retrain the models.
-
-## Files
-
-| Path | Contents |
-|---|---|
-| `credit_default_prediction.ipynb` | Complete executed implementation, bundled data and saved outputs |
-| `requirements.txt` | Core dependencies; pins the three versions printed by the saved run |
-| `requirements-demo.txt` | Optional Gradio dependencies |
-| `results/` | Tables and six figures extracted directly from the saved notebook outputs |
-| `docs/DATA_AND_METHODS.md` | Features, modelling choices, datasets and interpretation |
-| `docs/COURSE_RESOURCE_MAP.md` | Mapping from the 12 supplied course scripts to the combined notebook |
-| `.gitignore` | Excludes local environments, restored data and generated model/output files |
-
-The original 12 scripts are represented in the combined notebook and are not separate runtime dependencies. Running the notebook creates `course_credit_data/` and `course_credit_outputs/`; the latter includes `combined_course_models.joblib`, full-precision metric CSVs and prediction CSVs.
-
-
-## Data Sources and References
-
-- **Credit-risk dataset (`credit_risk_dataset.csv`):** Borrower and loan attributes used to predict loan default, with `loan_status` as the target.
-- **Credit-score dataset (`credit_score.csv`):** Financial attributes used to predict the numerical `CREDIT_SCORE` target.
-- **Loan-approval dataset (`loan.csv`):** [Simple Loan Classification Dataset](https://www.kaggle.com/datasets/sujithmandala/simple-loan-classification-dataset), used for the small-sample MLP approval demonstration.
-- **Libraries:** NumPy, pandas, Matplotlib, scikit-learn, imbalanced-learn and Gradio.
-
-The datasets are bundled inside the notebook and restored before analysis and training.
-
-### Acknowledgement
-
-Modelling examples were adapted from educational materials by Christ Raharja. The project combines these workflows with training-only preprocessing, consistent validation, saved model pipelines and documented evaluation results.
-The default-risk and numerical-score CSVs were supplied in the course materials. The small approval dataset is the [Simple Loan Classification Dataset](https://www.kaggle.com/datasets/sujithmandala/simple-loan-classification-dataset) referenced by the supplied MLP script. The notebook preserves the dataset-source notes and bundled-data checksums.
+This package contains only the inference demo and its supporting files. Keep the training datasets and individual test predictions outside the public app.
